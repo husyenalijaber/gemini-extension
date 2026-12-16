@@ -1,0 +1,32 @@
+{
+  "manifest_version": 3,
+  "name": "Gemini",
+  "version": "10.30",
+  "description": "Gemini Sen",
+  "permissions": [
+    "sidePanel", "activeTab", "declarativeNetRequest",
+    "storage", "scripting", "clipboardWrite", "clipboardRead", "windows"
+  ],
+  "host_permissions": ["<all_urls>"],
+  "background": { "service_worker": "background.js" },
+  "side_panel": { "default_path": "sidebar.html" },
+  "action": {
+    "default_title": "Open Gemini",
+    "default_icon": { "16": "icons/icon16.png", "48": "icons/icon48.png", "128": "icons/icon128.png" }
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://gemini.google.com/*"],
+      "js": ["gemini-account-detect.js"],
+      "run_at": "document_idle",
+      "all_frames": true
+    },
+    {
+      "matches": ["<all_urls>"],
+      "js": ["shortcut-listener.js"],
+      "run_at": "document_start",
+      "all_frames": true
+    }
+  ],
+  "icons": { "16": "icons/icon16.png", "48": "icons/icon48.png", "128": "icons/icon128.png" }
+}

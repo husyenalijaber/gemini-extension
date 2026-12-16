@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gemini</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  :root { --bg:#0f0f11; --border:#2e2e3a; --text:#e8eaed; --muted:#888; --blue:#4285F4; }
+  html,body { font-family:'Segoe UI',system-ui,sans-serif; background:var(--bg); color:var(--text); height:100%; width:100%; display:flex; flex-direction:column; overflow:hidden; }
+
+  .header { display:flex; align-items:center; gap:6px; padding:10px 14px 9px; border-bottom:1px solid var(--border); flex-shrink:0; }
+  .header-title { flex:1; font-size:14px; font-weight:600; background:linear-gradient(135deg,#4285F4,#EA4335,#FBBC05,#34A853); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+  .header-btn { background:none; border:1px solid var(--border); color:var(--muted); border-radius:8px; padding:3px 8px; font-size:11px; cursor:pointer; flex-shrink:0; transition:all .15s; white-space:nowrap; display:flex; align-items:center; gap:4px; }
+  .header-btn:hover,.header-btn.active { border-color:var(--blue); color:var(--blue); }
+  .header-btn:disabled { opacity:.4; cursor:not-allowed; }
+
+  .acct-wrapper { position:relative; flex-shrink:0; }
+  .acct-btn { display:flex; align-items:center; gap:4px; }
+  .acct-avatar { width:20px; height:20px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:10px; font-weight:700; color:white; flex-shrink:0; }
+  .acct-dropdown { display:none; position:absolute; top:calc(100% + 6px); right:0; background:#1e1e2e; border:1px solid var(--border); border-radius:12px; padding:6px; box-shadow:0 8px 24px rgba(0,0,0,.5); z-index:100; min-width:230px; }
+  .acct-dropdown.open { display:block; }
+  .acct-dropdown-label { font-size:10px; color:var(--muted); padding:4px 8px 6px; text-transform:uppercase; letter-spacing:.05em; }
+  .acct-item { display:flex; align-items:center; gap:8px; padding:7px 8px; border-radius:8px; cursor:pointer; transition:background .12s; font-size:12px; }
+  .acct-item:hover { background:#2a2a3a; }
+  .acct-item.selected { background:#1a2a4a; color:var(--blue); }
+  .acct-item .acct-avatar-sm { width:22px; height:22px; border-radius:50%; flex-shrink:0; display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:700; color:white; }
+  .acct-item-label { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .acct-check { margin-left:auto; color:var(--blue); font-size:14px; }
+
+  .content-area { flex:1; position:relative; overflow:hidden; }
+  #geminiFrame { position:absolute; inset:0; width:100%; height:100%; border:none; background:white; }
+
+  ::-webkit-scrollbar { width:4px; }
+  ::-webkit-scrollbar-thumb { background:#3a3a4a; border-radius:4px; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <svg width="22" height="22" viewBox="0 0 48 48" fill="none" style="flex-shrink:0">
+    <circle cx="24" cy="24" r="24" fill="#0f0f11"/>
+    <path d="M24 8C24 8 32 16 32 24C32 32 24 40 24 40C24 40 16 32 16 24C16 16 24 8 24 8Z" fill="url(#hg1)"/>
+    <path d="M8 24C8 24 16 16 24 16C32 16 40 24 40 24C40 24 32 32 24 32C16 32 8 24 8 24Z" fill="url(#hg2)" opacity=".8"/>
+    <defs>
+      <linearGradient id="hg1" x1="24" y1="8" x2="24" y2="40" gradientUnits="userSpaceOnUse"><stop stop-color="#4285F4"/><stop offset="1" stop-color="#EA4335"/></linearGradient>
+      <linearGradient id="hg2" x1="8" y1="24" x2="40" y2="24" gradientUnits="userSpaceOnUse"><stop stop-color="#FBBC05"/><stop offset="1" stop-color="#34A853"/></linearGradient>
+    </defs>
+  </svg>
+  <span class="header-title">Gemini</span>
+
+  <div class="acct-wrapper" id="acctWrapper">
+    <button class="header-btn acct-btn" id="acctBtn" title="Ganti akun">
+      <div class="acct-avatar" id="acctAvatar">0</div>
+      <svg width="9" height="9" viewBox="0 0 10 6" fill="none" style="opacity:.6"><path d="M1 1l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+    </button>
+    <div class="acct-dropdown" id="acctDropdown">
+      <div class="acct-dropdown-label">Pilih akun Google</div>
+      <div id="acctList"></div>
+    </div>
+  </div>
+
+  <button class="header-btn" id="scrapeBtn" title="Scrap teks halaman → copy ke clipboard">
+    <svg width="14" height="14" viewBox="0 0 28 28" fill="none">
+      <defs><linearGradient id="sg" x1="2" y1="14" x2="26" y2="14" gradientUnits="userSpaceOnUse"><stop stop-color="#4285F4"/><stop offset=".5" stop-color="#9B72CB"/><stop offset="1" stop-color="#D96570"/></linearGradient></defs>
+      <path d="M14 2C14 2 14 11.5 2 14C14 14 14 26 14 26C14 26 14 16.5 26 14C14 14 14 2 14 2Z" fill="url(#sg)"/>
+    </svg>
+    Scrap
+  </button>
+
+  <!-- Foto: screenshot halaman aktif → langsung download PNG -->
+  
+  <button class="header-btn" id="screenshotBtn" title="Screenshot halaman aktif → copy gambar ke clipboard">
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+      <circle cx="12" cy="13" r="4"/>
+    </svg>
+    Foto
+  </button>
+
+  <!-- Paste: kirim isi clipboard (gambar/teks) ke input Gemini, tanpa auto-send -->
+  <button class="header-btn" id="pasteBtn" title="Paste clipboard ke input Gemini (tanpa kirim)">
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/>
+      <rect x="8" y="2" width="8" height="4" rx="1" ry="1"/>
+      <line x1="12" y1="11" x2="12" y2="17"/><line x1="9" y1="14" x2="15" y2="14"/>
+    </svg>
+    ⌘V
+  </button>
+
+  <!-- Auto-send toggle: kalau ON → setelah ⌘V paste langsung Enter otomatis -->
+  <!-- Kalau Foto diklik saat ON → screenshot + paste + send = 1 klik -->
+  <button class="header-btn" id="autoSendBtn" title="Auto-send: OFF — aktifkan agar paste langsung kirim">
+    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+      <line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/>
+    </svg>
+    <span id="autoSendLabel">Auto</span>
+  </button>
+
+  <button class="header-btn" id="refreshBtn" title="Refresh">
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 4v6h-6"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+    Refresh
+  </button>
+</div>
+
+<div class="content-area">
+  <iframe id="geminiFrame" src="https://gemini.google.com/app"
+    allow="clipboard-read; clipboard-write; microphone"
+    sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-top-navigation-by-user-activation allow-downloads">
+  </iframe>
+</div>
+
+<script src="sidebar.js"></script>
+</body>
+</html>
